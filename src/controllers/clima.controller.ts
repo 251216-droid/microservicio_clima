@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { ApiError } from '../utils/ApiError';
 import * as openWeather from '../services/openweather.service';
-import type { GeocodeRequestBody, ForecastRequestBody } from '../types/clima.types';
+import type { GeocodeRequestBody, ForecastRequestBody, CurrentRequestBody } from '../types/clima.types';
 
 const ISO_PAIS_REGEX = /^[A-Za-z]{2}$/;
 const FECHA_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,6 +50,21 @@ export const postForecast = async (req: Request, res: Response, next: NextFuncti
       fecha: body.fecha,
     });
 
+    res.status(200).json(resultado);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const postCurrent = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = req.body as Partial<CurrentRequestBody>;
+
+    if (typeof body.lat !== 'number' || typeof body.lon !== 'number') {
+      throw new ApiError(400, 'Los campos "lat" y "lon" son obligatorios y deben ser numericos');
+    }
+
+    const resultado = await openWeather.currentWeather({ lat: body.lat, lon: body.lon });
     res.status(200).json(resultado);
   } catch (error) {
     next(error);

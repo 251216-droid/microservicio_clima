@@ -1,6 +1,3 @@
-// Estos tipos reflejan EXACTAMENTE el contrato acordado con el backend
-// (CONTRATO_MICROSERVICIO_CLIMA.md). Si algo cambia aqui, debe cambiar
-// tambien en src/lib/climaMicroservicio.ts del repo backend.
 
 export interface GeocodeRequestBody {
   nombre: string;
@@ -26,4 +23,18 @@ export interface ForecastResponseBody {
 
 export interface ErrorResponseBody {
   error: string;
+}
+
+export interface CurrentRequestBody {
+  lat: number;
+  lon: number;
+}
+
+export type CondicionClima = 'Clear' | 'Rain' | 'Clouds' | 'Snow' | 'Thunderstorm';
+
+export interface CurrentResponseBody {
+  temp: number;
+  description: string;
+  condition: CondicionClima;
+  humidity: number;
 }

@@ -1,6 +1,9 @@
 import { env } from '../config/env';
 import { ApiError } from '../utils/ApiError';
 import type {
+  CurrentRequestBody,
+  CurrentResponseBody,
+  CondicionClima,
   ForecastRequestBody,
   ForecastResponseBody,
   GeocodeRequestBody,
@@ -9,9 +12,9 @@ import type {
 
 const GEOCODE_URL = 'https://api.openweathermap.org/geo/1.0/direct';
 const FORECAST_URL = 'https://api.openweathermap.org/data/2.5/forecast';
+const CURRENT_URL = 'https://api.openweathermap.org/data/2.5/weather';
 
-// Envuelve fetch para que cualquier fallo de red hacia OpenWeather se
-// convierta en un 502, tal como lo pide el contrato.
+// Envuelve fetch para que cualquier fallo de red hacia OpenWeather 
 const fetchOpenWeather = async (url: string): Promise<any> => {
   let res: Response;
   try {
@@ -27,7 +30,6 @@ const fetchOpenWeather = async (url: string): Promise<any> => {
   return res.json();
 };
 
-// 1) GEOCODING ---------------------------------------------------------
 
 export const geocode = async (
   data: GeocodeRequestBody,
@@ -49,11 +51,6 @@ export const geocode = async (
   };
 };
 
-// 2) FORECAST ------------------------------------------------------------
-
-// OpenWeather (plan gratuito) solo da pronostico en bloques de 3 horas
-// dentro de los proximos 5 dias. Buscamos el bloque mas cercano al
-// mediodia de la fecha pedida.
 export const forecast = async (
   data: ForecastRequestBody,
 ): Promise<ForecastResponseBody> => {
@@ -70,7 +67,6 @@ export const forecast = async (
     );
   }
 
-  // Preferimos el bloque mas cercano a las 12:00 del dia solicitado.
   const bloque =
     bloquesDelDia.find((b: any) => b.dt_txt.endsWith('12:00:00')) ?? bloquesDelDia[0];
 
@@ -82,4 +78,37 @@ export const forecast = async (
   const climaEsperado = `${descripcionCapitalizada}, ${temperatura}°C`.slice(0, 50);
 
   return { climaEsperado };
+};
+
+const mapCondicion = (main: string): CondicionClima => {
+  switch (main) {
+    case 'Clear':
+    case 'Rain':
+    case 'Snow':
+    case 'Thunderstorm':
+      return main;
+    case 'Drizzle':
+      return 'Rain';
+    default:
+      return 'Clouds';
+  }
+};
+
+export const currentWeather = async (
+  data: CurrentRequestBody,
+): Promise<CurrentResponseBody> => {
+  const url = `${CURRENT_URL}?lat=${data.lat}&lon=${data.lon}&appid=${env.openWeatherApiKey}&units=metric&lang=es`;
+  const json = await fetchOpenWeather(url);
+
+  const descripcion: string = json.weather?.[0]?.description ?? 'Sin datos';
+  const descripcionCapitalizada =
+    descripcion.charAt(0).toUpperCase() + descripcion.slice(1);
+  const main: string = json.weather?.[0]?.main ?? 'Clouds';
+
+  return {
+    temp: Math.round(json.main?.temp ?? 0),
+    description: descripcionCapitalizada,
+    condition: mapCondicion(main),
+    humidity: Math.round(json.main?.humidity ?? 0),
+  };
 };
