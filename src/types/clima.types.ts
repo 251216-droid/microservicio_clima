@@ -1,6 +1,3 @@
-// Estos tipos reflejan EXACTAMENTE el contrato acordado con el backend
-// (CONTRATO_MICROSERVICIO_CLIMA.md). Si algo cambia aqui, debe cambiar
-// tambien en src/lib/climaMicroservicio.ts del repo backend.
 
 export interface GeocodeRequestBody {
   nombre: string;
